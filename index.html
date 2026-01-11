@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern React To-Do App</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .todo-item-enter {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [todos, setTodos] = useState(() => {
+                const saved = localStorage.getItem('todos');
+                return saved ? JSON.parse(saved) : [];
+            });
+            const [inputValue, setInputValue] = useState('');
+            const [filter, setFilter] = useState('all');
+
+            useEffect(() => {
+                localStorage.setItem('todos', JSON.stringify(todos));
+            }, [todos]);
+
+            const addTodo = (e) => {
+                e.preventDefault();
+                if (!inputValue.trim()) return;
+                
+                const newTodo = {
+                    id: Date.now(),
+                    text: inputValue.trim(),
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+                
+                setTodos([newTodo, ...todos]);
+                setInputValue('');
+            };
+
+            const toggleTodo = (id) => {
+                setTodos(todos.map(todo => 
+                    todo.id === id ? { ...todo, completed: !todo.completed } : todo
+                ));
+            };
+
+            const deleteTodo = (id) => {
+                setTodos(todos.filter(todo => todo.id !== id));
+            };
+
+            const clearCompleted = () => {
+                setTodos(todos.filter(todo => !todo.completed));
+            };
+
+            const filteredTodos = todos.filter(todo => {
+                if (filter === 'active') return !todo.completed;
+                if (filter === 'completed') return todo.completed;
+                return true;
+            });
+
+            const activeCount = todos.filter(t => !t.completed).length;
+
+            return (
+                <div className="min-h-screen py-12 px-4 sm:px-6 lg:px-8">
+                    <div className="max-w-md mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100">
+                        {/* Header */}
+                        <div className="bg-indigo-600 px-6 py-8 text-white">
+                            <h1 className="text-3xl font-bold tracking-tight">My Tasks</h1>
+                            <p className="mt-2 text-indigo-100 text-sm">
+                                {activeCount} tasks remaining to crush your goals
+                            </p>
+                        </div>
+
+                        {/* Input Section */}
+                        <div className="p-6 border-b border-slate-100">
+                            <form onSubmit={addTodo} className="flex gap-2">
+                                <input
+                                    type="text"
+                                    value={inputValue}
+                                    onChange={(e) => setInputValue(e.target.value)}
+                                    placeholder="What needs to be done?"
+                                    className="flex-1 px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all"
+                                />
+                                <button 
+                                    type="submit"
+                                    className="bg-indigo-600 hover:bg-indigo-700 text-white p-2 rounded-lg transition-colors px-4"
+                                >
+                                    <i className="fas fa-plus"></i>
+                                </button>
+                            </form>
+                        </div>
+
+                        {/* Filters */}
+                        <div className="flex justify-around bg-slate-50 border-b border-slate-100 py-2">
+                            {['all', 'active', 'completed'].map((f) => (
+                                <button
+                                    key={f}
+                                    onClick={() => setFilter(f)}
+                                    className={`text-xs font-semibold uppercase tracking-wider px-3 py-1 rounded-full transition-all ${
+                                        filter === f 
+                                        ? 'bg-indigo-100 text-indigo-700' 
+                                        : 'text-slate-500 hover:text-indigo-600'
+                                    }`}
+                                >
+                                    {f}
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Todo List */}
+                        <div className="max-h-[400px] overflow-y-auto">
+                            {filteredTodos.length > 0 ? (
+                                <ul className="divide-y divide-slate-100">
+                                    {filteredTodos.map(todo => (
+                                        <li 
+                                            key={todo.id} 
+                                            className="todo-item-enter group flex items-center justify-between p-4 hover:bg-slate-50 transition-colors"
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <button 
+                                                    onClick={() => toggleTodo(todo.id)}
+                                                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
+                                                        todo.completed 
+                                                        ? 'bg-emerald-500 border-emerald-500 text-white' 
+                                                        : 'border-slate-300 hover:border-indigo-500'
+                                                    }`}
+                                                >
+                                                    {todo.completed && <i className="fas fa-check text-[10px]"></i>}
+                                                </button>
+                                                <span className={`text-slate-700 transition-all ${todo.completed ? 'line-through text-slate-400' : ''}`}>
+                                                    {todo.text}
+                                                </span>
+                                            </div>
+                                            <button 
+                                                onClick={() => deleteTodo(todo.id)}
+                                                className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                                            >
+                                                <i className="far fa-trash-alt"></i>
+                                            </button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : (
+                                <div className="py-12 text-center text-slate-400">
+                                    <i className="fas fa-clipboard-list text-4xl mb-3 opacity-20"></i>
+                                    <p>No tasks found</p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Footer */}
+                        {todos.some(t => t.completed) && (
+                            <div className="p-4 bg-slate-50 border-t border-slate-100 text-right">
+                                <button 
+                                    onClick={clearCompleted}
+                                    className="text-xs text-slate-500 hover:text-indigo-600 font-medium"
+                                >
+                                    Clear Completed
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                    
+                    <div className="mt-8 text-center text-slate-400 text-xs">
+                        Built with React & Tailwind CSS • Data persisted in LocalStorage
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
